@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevPulse — Developer Workload & Task Allocation</title>
+<style>
+:root{
+  --bg:#0b0f17;--panel:#121826;--panel2:#171f30;--line:#232d42;--text:#e7ecf5;--muted:#8a96ad;
+  --brand:#6366f1;--brand2:#22d3ee;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--hi:#f43f5e;--med:#f59e0b;--lo:#38bdf8;
+  --shadow:0 10px 30px rgba(0,0,0,.35);--radius:14px;
+}
+[data-theme=light]{
+  --bg:#f4f6fb;--panel:#ffffff;--panel2:#f0f3f9;--line:#e2e7f0;--text:#141a2a;--muted:#5f6b84;--shadow:0 10px 30px rgba(20,30,60,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 22px;font-weight:700;font-size:18px;letter-spacing:-.3px}
+.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-style:normal}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:0}
+nav button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;background:none;border-radius:10px;color:var(--muted);cursor:pointer;text-align:left;margin-bottom:2px;font-weight:500}
+nav button:hover{background:var(--panel2);color:var(--text)}
+nav button.active{background:linear-gradient(90deg,rgba(99,102,241,.22),rgba(99,102,241,.05));color:var(--text);box-shadow:inset 3px 0 0 var(--brand)}
+nav .ico{width:18px;text-align:center}
+nav .badge{margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:20px;font-size:11px;padding:0 7px;color:var(--muted)}
+.side-foot{margin-top:auto;font-size:12px;color:var(--muted);padding:10px;border-top:1px solid var(--line)}
+main{padding:24px 32px 60px;max-width:1400px;width:100%}
+header.top{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+header.top h1{font-size:24px;letter-spacing:-.5px}
+header.top p{color:var(--muted);font-size:13px}
+.spacer{flex:1}
+.search{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:240px;outline:none}
+.search:focus,.field input:focus,.field select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+.btn{background:var(--brand);border:0;color:#fff;padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:600;display:inline-flex;gap:8px;align-items:center;transition:.15s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.ghost{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(4,1fr);margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card h3{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h3 .sub{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+.kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.kpi .value{font-size:30px;font-weight:700;letter-spacing:-1px;margin-top:4px}
+.kpi .hint{font-size:12px;color:var(--muted)}
+.two{grid-template-columns:1.4fr 1fr}
+.bar{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:6px;transition:width .5s}
+.row{display:flex;align-items:center;gap:12px}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid transparent}
+.pill.HIGH{background:rgba(244,63,94,.15);color:var(--hi)}
+.pill.MEDIUM{background:rgba(245,158,11,.15);color:var(--med)}
+.pill.LOW{background:rgba(56,189,248,.15);color:var(--lo)}
+.pill.UNASSIGNED{background:rgba(138,150,173,.15);color:var(--muted)}
+.pill.ASSIGNED,.pill.IN_PROGRESS{background:rgba(99,102,241,.18);color:#a5b4fc}
+.pill.COMPLETED{background:rgba(34,197,94,.15);color:var(--ok)}
+.pill.on{background:rgba(34,197,94,.15);color:var(--ok)}
+.pill.off{background:rgba(239,68,68,.15);color:var(--bad)}
+[data-theme=light] .pill.ASSIGNED{color:#4f46e5}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--panel2)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:1px 8px;font-size:11px;color:var(--muted)}
+.chip b{color:var(--text);margin-left:3px}
+.chip.miss{color:var(--bad);border-color:rgba(239,68,68,.35)}
+.dev-cards{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+.dev-card{cursor:pointer;transition:.15s}
+.dev-card:hover{border-color:var(--brand);transform:translateY(-2px)}
+.mini{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:6px 0 4px}
+.toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button.active{background:var(--brand);color:#fff}
+/* modal & drawer */
+.overlay{position:fixed;inset:0;background:rgba(5,8,15,.6);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.overlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:24px;box-shadow:var(--shadow);animation:pop .18s}
+.modal.wide{max-width:720px}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.modal h2{font-size:18px;margin-bottom:16px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field input,.field select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none}
+.field .err{color:var(--bad);font-size:12px;margin-top:4px}
+.skill-rows .srow{display:grid;grid-template-columns:1fr 90px 32px;gap:8px;margin-bottom:8px}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.tagbox{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:42px}
+.tagbox input{border:0!important;background:none!important;box-shadow:none!important;flex:1;min-width:120px;padding:2px 4px!important}
+.tag{background:rgba(99,102,241,.2);color:#a5b4fc;padding:2px 8px;border-radius:7px;font-size:12px;display:flex;gap:6px;align-items:center}
+.tag span{cursor:pointer;opacity:.7}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.suggest button{background:none;border:1px dashed var(--line);color:var(--muted);border-radius:7px;font-size:11px;padding:2px 8px;cursor:pointer}
+.suggest button:hover{border-color:var(--brand);color:var(--text)}
+/* allocation */
+.rank{display:grid;grid-template-columns:44px 1.3fr 1.4fr 110px 130px;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--panel2)}
+.rank.best{border-color:var(--brand);background:linear-gradient(90deg,rgba(99,102,241,.14),transparent)}
+.rank.out{opacity:.5}
+.rank .pos{font-size:20px;font-weight:800;color:var(--muted);text-align:center}
+.rank.best .pos{color:var(--brand2)}
+.score{font-size:24px;font-weight:800;letter-spacing:-1px}
+.breakdown{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;font-size:11px;color:var(--muted);align-items:center}
+.breakdown .bar{height:5px}
+.crown{background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;margin-left:6px}
+/* heatmap */
+.heat td,.heat th{text-align:center;padding:8px 10px}
+.heat td:first-child,.heat th:first-child{text-align:left}
+.cell{display:inline-grid;place-items:center;width:34px;height:28px;border-radius:7px;font-weight:700;font-size:12px}
+.feed li{list-style:none;display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.feed li:last-child{border:0}
+.feed time{color:var(--muted);font-size:11px;margin-left:auto;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:6px;flex:none}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+#toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:100}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);animation:pop .2s;max-width:340px}
+.toast.err{border-left-color:var(--bad)}
+.switch{position:relative;width:38px;height:22px;display:inline-block}
+.switch input{display:none}
+.switch span{position:absolute;inset:0;background:var(--line);border-radius:20px;cursor:pointer;transition:.2s}
+.switch span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:var(--ok)}
+.switch input:checked+span:before{transform:translateX(16px)}
+@media(max-width:1000px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;flex-direction:row;overflow:auto;padding:10px}
+  .logo{padding:0 10px 0 0}.logo small,.side-foot{display:none}
+  nav{display:flex}nav button{white-space:nowrap;width:auto}
+  .kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}
+  .rank{grid-template-columns:32px 1fr;gap:12px 10px}
+  .rank>*:nth-child(n+3){grid-column:1/-1}
+  .rank>*:nth-child(4){display:flex;align-items:baseline;gap:10px}
+  .rank>*:nth-child(5) .btn{width:100%;justify-content:center}
+  .breakdown{grid-template-columns:44px 1fr 30px;gap:6px 8px}
+  .breakdown .bar{height:6px}
+  main{padding:16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="logo"><i>⚡</i><div>DevPulse<small>Workload Intelligence</small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div class="row" style="justify-content:space-between"><span>Light mode</span>
+        <label class="switch"><input type="checkbox" id="themeToggle"><span></span></label></div>
+      <button class="btn ghost sm" style="margin-top:10px;width:100%;justify-content:center" onclick="resetData()">Reset demo data</button>
+    </div>
+  </aside>
+  <main>
+    <header class="top">
+      <div><h1 id="pageTitle"></h1><p id="pageSub"></p></div>
+      <div class="spacer"></div>
+      <input class="search" id="search" placeholder="Search…" oninput="state.q=this.value;render()">
+      <span id="topActions"></span>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
+<div id="toasts"></div>
+
+<script>
+/* ===================== DATA LAYER (mirrors Java model + services) ===================== */
+const MAX_CAP = 5;
+const W = {skill:.50, workload:.25, exp:.15, avail:.10};   // BaseAllocationEngine weights
+const STORE = 'devpulse.v1';
+let db;
+
+function seed(){
+  const mk=(id,name,exp,skills,cur,done)=>({id,name,experience:exp,currentTasks:cur,completedTasks:done,available:cur<MAX_CAP,skills});
+  return {
+    developers:[
+      mk(101,'Rahul',3,[{name:'Java',rating:5},{name:'SQL',rating:4},{name:'REST API',rating:4},{name:'Git',rating:5}],2,12),
+      mk(102,'Ananya',5,[{name:'Java',rating:5},{name:'SQL',rating:5},{name:'REST API',rating:5},{name:'Docker',rating:4}],1,20),
+      mk(103,'Rohan',2,[{name:'Java',rating:3},{name:'Python',rating:4},{name:'SQL',rating:3}],3,7),
+    ],
+    tasks:[
+      {id:201,title:'Develop Payment API',priority:'HIGH',status:'UNASSIGNED',assignedDeveloperId:-1,requiredSkills:['Java','SQL','REST API']},
+      {id:202,title:'Optimize Database Queries',priority:'MEDIUM',status:'UNASSIGNED',assignedDeveloperId:-1,requiredSkills:['SQL']},
+    ],
+    activity:[{t:Date.now(),msg:'Workspace initialised with demo data'}]
+  };
+}
+function load(){try{db=JSON.parse(localStorage.getItem(STORE))}catch(e){} if(!db||!db.developers)db=seed();}
+function save(){localStorage.setItem(STORE,JSON.stringify(db))}
+function log(msg){db.activity.unshift({t:Date.now(),msg});db.activity=db.activity.slice(0,25)}
+const norm=s=>s.trim().toLowerCase();
+const getDev=id=>db.developers.find(d=>d.id===id);
+const getTask=id=>db.tasks.find(t=>t.id===id);
+const skillRating=(d,n)=>{const s=d.skills.find(s=>norm(s.name)===norm(n));return s?s.rating:0};
+const workloadPct=d=>Math.min(d.currentTasks/MAX_CAP*100,100);
+const allSkills=()=>[...new Set(db.developers.flatMap(d=>d.skills.map(s=>s.name)).concat(db.tasks.flatMap(t=>t.requiredSkills)).map(s=>s.trim()))].sort((a,b)=>a.localeCompare(b));
+
+/* ===================== ALLOCATION ENGINE (port of IntelligentAllocationEngine) ===================== */
+const Engine={
+  skillScore(d,t){ if(!t.requiredSkills.length)return 100;
+    const total=t.requiredSkills.reduce((a,s)=>a+skillRating(d,s),0); return total/(t.requiredSkills.length*5)*100; },
+  workloadScore(d){return Math.max(0,100-workloadPct(d))},
+  expScore(d,t){ let b=Math.min(d.experience/5*100,100);
+    if(t.priority==='HIGH'&&d.experience<2)b*=.8; else if(t.priority==='LOW')b=Math.min(b+10,100); return b; },
+  availScore(d){return d.available?100:0},
+  evaluate(d,t){
+    const s=this.skillScore(d,t),w=this.workloadScore(d),e=this.expScore(d,t),a=this.availScore(d);
+    const final=s*W.skill+w*W.workload+e*W.exp+a*W.avail;
+    const eligible=d.available&&d.currentTasks<MAX_CAP;
+    const missing=t.requiredSkills.filter(r=>skillRating(d,r)===0);
+    return {dev:d,skill:s,workload:w,exp:e,avail:a,final,eligible,missing,
+      reason:!d.available?'Marked unavailable':d.currentTasks>=MAX_CAP?'At full capacity':''};
+  },
+  rank(t){ return db.developers.map(d=>this.evaluate(d,t)).sort((a,b)=>(b.eligible-a.eligible)||(b.final-a.final)); },
+  label(s){return s>=80?'Excellent':s>=60?'Good':s>=40?'Average':'Low'}
+};
+
+/* ===================== SERVICE ACTIONS ===================== */
+function addDeveloper({id,name,experience,skills}){
+  if(db.developers.some(d=>d.id===id))throw Error('Developer ID '+id+' already exists.');
+  if(!name.trim())throw Error('Name is required.');
+  db.developers.push({id,name:name.trim(),experience,currentTasks:0,completedTasks:0,available:true,skills});
+  log(`Developer <b>${esc(name)}</b> onboarded`);save();
+}
+function setSkill(devId,name,rating){
+  if(rating<1||rating>5)throw Error('Skill rating must be between 1 and 5.');
+  if(!name.trim())throw Error('Skill name is required.');
+  const d=getDev(devId),ex=d.skills.find(s=>norm(s.name)===norm(name));
+  if(ex)ex.rating=rating;else d.skills.push({name:name.trim(),rating});
+  log(`<b>${esc(d.name)}</b> skill ${esc(name)} set to ${rating}/5`);save();
+}
+function removeSkill(devId,name){const d=getDev(devId);d.skills=d.skills.filter(s=>norm(s.name)!==norm(name));save()}
+function setAvailability(id,v){const d=getDev(id);d.available=v&&d.currentTasks<MAX_CAP;log(`<b>${esc(d.name)}</b> marked ${d.available?'available':'unavailable'}`);save()}
+function createTask({id,title,priority,requiredSkills}){
+  if(db.tasks.some(t=>t.id===id))throw Error('Task ID '+id+' already exists.');
+  if(!title.trim())throw Error('Title is required.');
+  db.tasks.push({id,title:title.trim(),priority,status:'UNASSIGNED',assignedDeveloperId:-1,requiredSkills});
+  log(`Task <b>#${id}</b> ${esc(title)} created`);save();
+}
+function updatePriority(id,p){getTask(id).priority=p;log(`Task <b>#${id}</b> priority → ${p}`);save()}
+function assignTask(taskId,devId){
+  const t=getTask(taskId),d=getDev(devId);
+  if(t.status!=='UNASSIGNED')throw Error('Task is already assigned.');
+  if(d.currentTasks>=MAX_CAP)throw Error(d.name+' is at full capacity.');
+  t.status='ASSIGNED';t.assignedDeveloperId=devId;
+  d.currentTasks++;if(d.currentTasks>=MAX_CAP)d.available=false;
+  log(`Task <b>#${taskId}</b> assigned to <b>${esc(d.name)}</b>`);save();
+}
+function completeTask(taskId){
+  const t=getTask(taskId);if(t.status==='COMPLETED')throw Error('Task already completed.');
+  if(t.assignedDeveloperId===-1)throw Error('Task has no assignee yet.');
+  const d=getDev(t.assignedDeveloperId);
+  t.status='COMPLETED';
+  if(d){if(d.currentTasks>0)d.currentTasks--;d.completedTasks++;if(d.currentTasks<MAX_CAP)d.available=true;}
+  log(`Task <b>#${taskId}</b> completed${d?' by <b>'+esc(d.name)+'</b>':''}`);save();
+}
+function deleteTask(id){
+  const t=getTask(id);
+  if(t.status!=='COMPLETED'&&t.assignedDeveloperId!==-1){const d=getDev(t.assignedDeveloperId);if(d&&d.currentTasks>0){d.currentTasks--;if(d.currentTasks<MAX_CAP)d.available=true;}}
+  db.tasks=db.tasks.filter(x=>x.id!==id);log(`Task <b>#${id}</b> deleted`);save();
+}
+
+/* ===================== UI HELPERS ===================== */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const COLORS=['#6366f1','#22d3ee','#f43f5e','#f59e0b','#22c55e','#a855f7','#ec4899','#14b8a6'];
+const color=id=>COLORS[Math.abs(id)%COLORS.length];
+const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const avatar=d=>`<div class="avatar" style="background:${color(d.id)}">${esc(initials(d.name))}</div>`;
+const loadColor=p=>p>=80?'var(--bad)':p>=50?'var(--warn)':'var(--ok)';
+const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'just now':m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'};
+function toast(msg,err){const e=document.createElement('div');e.className='toast'+(err?' err':'');e.textContent=msg;$('#toasts').append(e);setTimeout(()=>e.remove(),3500)}
+function guard(fn){try{fn()}catch(e){toast(e.message,true)}}
+function nextId(list,base){return list.length?Math.max(...list.map(x=>x.id))+1:base}
+function openModal(html,wide){$('#modal').className='modal'+(wide?' wide':'');$('#modal').innerHTML=html;$('#overlay').classList.add('open')}
+function closeModal(){$('#overlay').classList.remove('open')}
+function resetData(){if(confirm('Reset all data to the demo dataset?')){db=seed();save();render();toast('Demo data restored')}}
+
+/* ===================== VIEWS ===================== */
+const state={view:'dashboard',q:'',taskFilter:'ALL',allocTask:null,devLayout:'cards'};
+const VIEWS={
+  dashboard:{ico:'▦',title:'Dashboard',sub:'Real-time view of team capacity and delivery'},
+  developers:{ico:'👥',title:'Developers',sub:'Manage your engineering team, skills and availability'},
+  tasks:{ico:'☑',title:'Tasks',sub:'Create, prioritise and track work'},
+  allocation:{ico:'✦',title:'Smart Allocation',sub:'Rank developers by skill, workload, experience and availability'},
+  skills:{ico:'◈',title:'Skill Matrix',sub:'Team-wide skill coverage and gaps'},
+};
+function renderNav(){
+  const open=db.tasks.filter(t=>t.status!=='COMPLETED').length;
+  $('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>
+   `<button class="${state.view===k?'active':''}" onclick="go('${k}')"><span class="ico">${v.ico}</span>${v.title}`+
+   (k==='tasks'?`<span class="badge">${open}</span>`:k==='developers'?`<span class="badge">${db.developers.length}</span>`:'')+`</button>`).join('');
+}
+function go(v){state.view=v;state.q='';$('#search').value='';render()}
+
+function render(){
+  renderNav();
+  const v=VIEWS[state.view];$('#pageTitle').textContent=v.title;$('#pageSub').textContent=v.sub;
+  $('#search').style.display=['developers','tasks'].includes(state.view)?'':'none';
+  $('#topActions').innerHTML=state.view==='developers'?`<button class="btn" onclick="devModal()">＋ Add developer</button>`:
+    state.view==='tasks'?`<button class="btn" onclick="taskModal()">＋ New task</button>`:
+    state.view==='dashboard'?`<button class="btn" onclick="go('allocation')">✦ Run allocation</button>`:'';
+  $('#view').innerHTML=({dashboard:vDashboard,developers:vDevelopers,tasks:vTasks,allocation:vAllocation,skills:vSkills})[state.view]();
+}
+
+function vDashboard(){
+  const D=db.developers,T=db.tasks;
+  const avail=D.filter(d=>d.available).length;
+  const open=T.filter(t=>t.status!=='COMPLETED'),unassigned=T.filter(t=>t.status==='UNASSIGNED');
+  const avgLoad=D.length?D.reduce((a,d)=>a+workloadPct(d),0)/D.length:0;
+  const done=D.reduce((a,d)=>a+d.completedTasks,0);
+  const cnt=s=>T.filter(t=>t.status===s).length;
+  const stat=[['UNASSIGNED','var(--muted)'],['ASSIGNED','var(--brand)'],['COMPLETED','var(--ok)']];
+  const total=T.length||1;
+  const overloaded=D.filter(d=>workloadPct(d)>=80);
+  return `
+  <div class="grid kpis">
+    <div class="card kpi"><div class="label">Team size</div><div class="value">${D.length}</div><div class="hint">${avail} available now</div></div>
+    <div class="card kpi"><div class="label">Avg. workload</div><div class="value">${avgLoad.toFixed(0)}%</div><div class="hint" style="color:${loadColor(avgLoad)}">${overloaded.length?overloaded.length+' near capacity':'Healthy distribution'}</div></div>
+    <div class="card kpi"><div class="label">Open tasks</div><div class="value">${open.length}</div><div class="hint">${unassigned.length} awaiting allocation</div></div>
+    <div class="card kpi"><div class="label">Delivered (all time)</div><div class="value">${done}</div><div class="hint">completed by the team</div></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>Developer workload <span class="sub">capacity: ${MAX_CAP} tasks each</span></h3>
+      ${D.length?D.map(d=>{const p=workloadPct(d);return `<div class="row" style="margin-bottom:16px">${avatar(d)}
+        <div style="flex:1"><div class="row"><b>${esc(d.name)}</b><span class="pill ${d.available?'on':'off'}">${d.available?'Available':'Unavailable'}</span><span class="spacer"></span><span style="color:var(--muted)">${d.currentTasks}/${MAX_CAP} tasks · ${p.toFixed(0)}%</span></div>
+        <div class="bar" style="margin-top:7px"><span style="width:${p}%;background:${loadColor(p)}"></span></div></div></div>`}).join(''):'<div class="empty">No developers yet</div>'}
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Task pipeline</h3>
+        <div class="bar" style="height:12px;display:flex">${stat.map(([s,c])=>`<span style="width:${cnt(s)/total*100}%;background:${c};border-radius:0"></span>`).join('')}</div>
+        <div style="margin-top:14px;display:grid;gap:8px">${stat.map(([s,c])=>`<div class="row"><i style="width:10px;height:10px;border-radius:3px;background:${c}"></i>${s.charAt(0)+s.slice(1).toLowerCase()}<span class="spacer"></span><b>${cnt(s)}</b></div>`).join('')}</div>
+        ${unassigned.length?`<button class="btn" style="margin-top:16px;width:100%;justify-content:center" onclick="state.allocTask=${unassigned[0].id};go('allocation')">Allocate “${esc(unassigned[0].title)}”</button>`:''}
+      </div>
+      <div class="card"><h3>Recent activity</h3><ul class="feed">${db.activity.slice(0,6).map(a=>`<li><span class="dot"></span><span>${a.msg}</span><time>${ago(a.t)}</time></li>`).join('')}</ul></div>
+    </div>
+  </div>`;
+}
+
+function vDevelopers(){
+  const q=norm(state.q);
+  const list=db.developers.filter(d=>!q||norm(d.name).includes(q)||d.skills.some(s=>norm(s.name).includes(q))||String(d.id).includes(q));
+  if(!list.length)return `<div class="card empty">No developers match.</div>`;
+  return `<div class="grid dev-cards">${list.map(d=>{const p=workloadPct(d);return `
+   <div class="card dev-card" onclick="devDetail(${d.id})">
+    <div class="row">${avatar(d)}<div><b>${esc(d.name)}</b><div style="color:var(--muted);font-size:12px">ID ${d.id} · ${d.experience} yr${d.experience===1?'':'s'} exp</div></div>
+      <span class="spacer"></span><span class="pill ${d.available?'on':'off'}">${d.available?'Available':'Unavailable'}</span></div>
+    <div class="mini"><span>Workload</span><span>${d.currentTasks}/${MAX_CAP} · ${p.toFixed(0)}%</span></div>
+    <div class="bar"><span style="width:${p}%;background:${loadColor(p)}"></span></div>
+    <div class="chips" style="margin-top:14px">${d.skills.length?d.skills.map(s=>`<span class="chip">${esc(s.name)}<b>${s.rating}/5</b></span>`).join(''):'<span class="chip">No skills</span>'}</div>
+    <div class="mini" style="margin-top:12px"><span>✔ ${d.completedTasks} completed</span><span>View dashboard →</span></div>
+   </div>`}).join('')}</div>`;
+}
+
+function vTasks(){
+  const q=norm(state.q),f=state.taskFilter;
+  const list=db.tasks.filter(t=>(f==='ALL'||t.status===f)&&(!q||norm(t.title).includes(q)||String(t.id).includes(q)||t.requiredSkills.some(s=>norm(s).includes(q))));
+  const po={HIGH:0,MEDIUM:1,LOW:2};list.sort((a,b)=>(a.status==='COMPLETED')-(b.status==='COMPLETED')||po[a.priority]-po[b.priority]);
+  return `<div class="toolbar"><div class="seg">${['ALL','UNASSIGNED','ASSIGNED','COMPLETED'].map(s=>`<button class="${f===s?'active':''}" onclick="state.taskFilter='${s}';render()">${s==='ALL'?'All':s[0]+s.slice(1).toLowerCase()}</button>`).join('')}</div></div>
+  <div class="card" style="padding:6px 8px;overflow:auto"><table><thead><tr><th>ID</th><th>Task</th><th>Priority</th><th>Status</th><th>Assignee</th><th>Required skills</th><th></th></tr></thead><tbody>
+  ${list.length?list.map(t=>{const d=getDev(t.assignedDeveloperId);return `<tr>
+    <td style="color:var(--muted)">#${t.id}</td><td><b>${esc(t.title)}</b></td>
+    <td><select class="pill ${t.priority}" style="background:inherit;border:0;cursor:pointer" onchange="guard(()=>{updatePriority(${t.id},this.value);render()})" ${t.status==='COMPLETED'?'disabled':''}>${['HIGH','MEDIUM','LOW'].map(p=>`<option ${p===t.priority?'selected':''} style="color:#000">${p}</option>`).join('')}</select></td>
+    <td><span class="pill ${t.status}">${t.status}</span></td>
+    <td>${d?`<div class="row">${avatar(d).replace('width:36px','width:26px')}${esc(d.name)}</div>`:'<span style="color:var(--muted)">—</span>'}</td>
+    <td><div class="chips">${t.requiredSkills.map(s=>`<span class="chip">${esc(s)}</span>`).join('')||'<span class="chip">Any</span>'}</div></td>
+    <td style="text-align:right;white-space:nowrap">
+      ${t.status==='UNASSIGNED'?`<button class="btn sm" onclick="state.allocTask=${t.id};go('allocation')">Allocate</button> `:''}
+      ${t.status==='ASSIGNED'?`<button class="btn sm" style="background:var(--ok)" onclick="guard(()=>{completeTask(${t.id});toast('Task completed');render()})">Complete</button> `:''}
+      <button class="btn ghost sm" onclick="if(confirm('Delete task #${t.id}?'))guard(()=>{deleteTask(${t.id});render()})">✕</button></td></tr>`}).join(''):`<tr><td colspan="7" class="empty">No tasks found.</td></tr>`}
+  </tbody></table></div>`;
+}
+
+function vAllocation(){
+  const pending=db.tasks.filter(t=>t.status==='UNASSIGNED');
+  if(!pending.length)return `<div class="card empty"><div style="font-size:34px">🎉</div><p style="margin:8px 0 16px">No unassigned tasks. Create a task to run allocation.</p><button class="btn" onclick="taskModal()">＋ New task</button></div>`;
+  if(!pending.some(t=>t.id===state.allocTask))state.allocTask=pending[0].id;
+  const t=getTask(state.allocTask),res=Engine.rank(t),best=res.find(r=>r.eligible);
+  return `<div class="card" style="margin-bottom:16px"><div class="row" style="flex-wrap:wrap">
+    <div class="field" style="margin:0;min-width:260px"><label>Task to allocate</label><select onchange="state.allocTask=+this.value;render()">${pending.map(p=>`<option value="${p.id}" ${p.id===t.id?'selected':''}>#${p.id} — ${esc(p.title)}</option>`).join('')}</select></div>
+    <div><div style="color:var(--muted);font-size:12px;margin-bottom:4px">Priority & skills</div><span class="pill ${t.priority}">${t.priority}</span> ${t.requiredSkills.map(s=>`<span class="chip">${esc(s)}</span>`).join(' ')}</div>
+    <span class="spacer"></span>
+    <div style="font-size:12px;color:var(--muted);max-width:300px">Score = Skill ${W.skill*100}% + Workload ${W.workload*100}% + Experience ${W.exp*100}% + Availability ${W.avail*100}%</div></div></div>
+  ${res.map((r,i)=>{const d=r.dev,isBest=best&&r.dev===best.dev;
+   const bar=(l,v,c)=>`<span>${l}</span><div class="bar"><span style="width:${v}%;background:${c}"></span></div><span>${v.toFixed(0)}</span>`;
+   return `<div class="rank ${isBest?'best':''} ${r.eligible?'':'out'}">
+    <div class="pos">${r.eligible?i+1:'–'}</div>
+    <div class="row">${avatar(d)}<div><b>${esc(d.name)}</b>${isBest?'<span class="crown">RECOMMENDED</span>':''}<div style="color:var(--muted);font-size:12px">${d.experience} yrs · ${d.currentTasks}/${MAX_CAP} tasks</div>
+      <div class="chips" style="margin-top:5px">${t.requiredSkills.map(s=>{const r2=skillRating(d,s);return `<span class="chip ${r2?'':'miss'}">${esc(s)}<b>${r2||'×'}</b></span>`}).join('')}</div></div></div>
+    <div class="breakdown">${bar('Skill',r.skill,'var(--brand)')}${bar('Load',r.workload,'var(--ok)')}${bar('Exp',r.exp,'var(--brand2)')}${bar('Avail',r.avail,'var(--warn)')}</div>
+    <div><div class="score">${r.final.toFixed(1)}%</div><div style="font-size:11px;color:var(--muted)">${Engine.label(r.skill)} match</div></div>
+    <div>${r.eligible?`<button class="btn sm ${isBest?'':'ghost'}" onclick="guard(()=>{assignTask(${t.id},${d.id});toast('Assigned to ${esc(d.name)}');render()})">${isBest?'Assign best match':'Assign'}</button>`:`<span style="font-size:12px;color:var(--bad)">${r.reason}</span>`}</div>
+   </div>`}).join('')}
+  ${best?'':`<div class="card empty">No available developers for this task.</div>`}`;
+}
+
+function vSkills(){
+  const skills=allSkills(),D=db.developers;
+  if(!skills.length)return `<div class="card empty">No skills registered.</div>`;
+  const heat=r=>{if(!r)return `<span class="cell" style="background:var(--panel2);color:var(--muted)">–</span>`;
+    const a=[.15,.3,.5,.7,.95][r-1];return `<span class="cell" style="background:rgba(99,102,241,${a});color:${r>=3?'#fff':'var(--text)'}">${r}</span>`};
+  return `<div class="card" style="overflow:auto"><table class="heat"><thead><tr><th>Skill</th>${D.map(d=>`<th>${esc(d.name)}</th>`).join('')}<th>Coverage</th></tr></thead><tbody>
+   ${skills.map(s=>{const rs=D.map(d=>skillRating(d,s)),have=rs.filter(Boolean).length,avg=have?rs.reduce((a,b)=>a+b,0)/have:0;
+    return `<tr><td><b>${esc(s)}</b></td>${rs.map(heat).map(h=>`<td>${h}</td>`).join('')}<td style="color:${have<2?'var(--bad)':'var(--muted)'}">${have}/${D.length}${have?` · avg ${avg.toFixed(1)}`:''}${have<2?' ⚠':''}</td></tr>`}).join('')}
+  </tbody></table></div><p style="color:var(--muted);font-size:12px;margin-top:10px">⚠ marks skills held by fewer than two developers (key-person risk).</p>`;
+}
+
+/* ===================== MODALS ===================== */
+let tmpSkills=[],tmpReq=[];
+function devModal(){
+  tmpSkills=[{name:'',rating:3}];
+  openModal(`<h2>Add developer</h2>
+   <div class="field"><label>Developer ID</label><input id="f_id" type="number" value="${nextId(db.developers,101)}"></div>
+   <div class="field"><label>Full name</label><input id="f_name" placeholder="e.g. Priya Sharma"></div>
+   <div class="field"><label>Experience (years)</label><input id="f_exp" type="number" min="0" value="1"></div>
+   <div class="field"><label>Skills (rating 1–5)</label><div class="skill-rows" id="skillRows"></div><button class="btn ghost sm" onclick="tmpSkills.push({name:'',rating:3});drawSkillRows()">＋ Add skill</button></div>
+   <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="submitDev()">Add developer</button></div>`);
+  drawSkillRows();
+}
+function drawSkillRows(){
+  $('#skillRows').innerHTML=tmpSkills.map((s,i)=>`<div class="srow"><input list="skillList" placeholder="Skill" value="${esc(s.name)}" oninput="tmpSkills[${i}].name=this.value">
+   <select onchange="tmpSkills[${i}].rating=+this.value">${[1,2,3,4,5].map(n=>`<option ${n===s.rating?'selected':''}>${n}</option>`).join('')}</select>
+   <button class="btn ghost sm" onclick="tmpSkills.splice(${i},1);drawSkillRows()">✕</button></div>`).join('')+
+   `<datalist id="skillList">${allSkills().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
+}
+function submitDev(){guard(()=>{
+  const skills=[];tmpSkills.filter(s=>s.name.trim()).forEach(s=>{if(skills.some(x=>norm(x.name)===norm(s.name)))return;skills.push({name:s.name.trim(),rating:s.rating})});
+  addDeveloper({id:+$('#f_id').value,name:$('#f_name').value,experience:Math.max(0,+$('#f_exp').value||0),skills});
+  closeModal();toast('Developer added');render();});}
+
+function devDetail(id){
+  const d=getDev(id),p=workloadPct(d),mine=db.tasks.filter(t=>t.assignedDeveloperId===id&&t.status!=='COMPLETED');
+  openModal(`<div class="row" style="margin-bottom:16px">${avatar(d)}<div><h2 style="margin:0">${esc(d.name)}</h2><span style="color:var(--muted)">ID ${d.id} · ${d.experience} years experience</span></div>
+    <span class="spacer"></span><label style="display:flex;gap:8px;align-items:center;font-size:12px">Available<span class="switch"><input type="checkbox" ${d.available?'checked':''} onchange="setAvailability(${id},this.checked);devDetail(${id});render()"><span></span></span></label></div>
+   <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+    <div class="card kpi" style="padding:12px"><div class="label">Workload</div><div class="value" style="font-size:22px;color:${loadColor(p)}">${p.toFixed(0)}%</div></div>
+    <div class="card kpi" style="padding:12px"><div class="label">Active</div><div class="value" style="font-size:22px">${d.currentTasks}/${MAX_CAP}</div></div>
+    <div class="card kpi" style="padding:12px"><div class="label">Completed</div><div class="value" style="font-size:22px">${d.completedTasks}</div></div></div>
+   <h3 style="margin-bottom:8px">Skills</h3>
+   ${d.skills.map(s=>`<div class="row" style="margin-bottom:8px"><span style="width:110px">${esc(s.name)}</span><div class="bar" style="flex:1"><span style="width:${s.rating*20}%;background:var(--brand)"></span></div>
+     <select onchange="guard(()=>{setSkill(${id},'${esc(s.name).replace(/'/g,"\\'")}',+this.value);devDetail(${id});render()})">${[1,2,3,4,5].map(n=>`<option ${n===s.rating?'selected':''}>${n}</option>`).join('')}</select>
+     <button class="btn ghost sm" onclick="removeSkill(${id},'${esc(s.name).replace(/'/g,"\\'")}');devDetail(${id});render()">✕</button></div>`).join('')||'<p style="color:var(--muted)">No skills yet.</p>'}
+   <div class="row" style="margin:12px 0 18px"><input class="search" style="flex:1;min-width:0" id="ns_name" list="skillList2" placeholder="Add / update skill">
+    <datalist id="skillList2">${allSkills().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+    <select id="ns_r" class="search" style="min-width:0">${[1,2,3,4,5].map(n=>`<option ${n===3?'selected':''}>${n}</option>`).join('')}</select>
+    <button class="btn" onclick="guard(()=>{setSkill(${id},$('#ns_name').value,+$('#ns_r').value);devDetail(${id});render();toast('Skill saved')})">Save</button></div>
+   <h3 style="margin-bottom:8px">Current tasks</h3>
+   ${mine.map(t=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="pill ${t.priority}">${t.priority}</span><span>#${t.id} ${esc(t.title)}</span><span class="spacer"></span>
+     <button class="btn sm" style="background:var(--ok)" onclick="guard(()=>{completeTask(${t.id});toast('Task completed');devDetail(${id});render()})">Complete</button></div>`).join('')||'<p style="color:var(--muted)">No active tasks.</p>'}
+   <div class="actions"><button class="btn ghost" onclick="closeModal()">Close</button></div>`,true);
+}
+
+function taskModal(){
+  tmpReq=[];
+  openModal(`<h2>Create task</h2>
+   <div class="field"><label>Task ID</label><input id="t_id" type="number" value="${nextId(db.tasks,201)}"></div>
+   <div class="field"><label>Title</label><input id="t_title" placeholder="e.g. Build notification service"></div>
+   <div class="field"><label>Priority</label><select id="t_pri"><option>HIGH</option><option selected>MEDIUM</option><option>LOW</option></select></div>
+   <div class="field"><label>Required skills (press Enter to add)</label><div class="tagbox" id="tagbox"></div><div class="suggest" id="suggest"></div></div>
+   <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="submitTask()">Create task</button></div>`);
+  drawTags();
+}
+function drawTags(){
+  $('#tagbox').innerHTML=tmpReq.map((s,i)=>`<div class="tag">${esc(s)}<span onclick="tmpReq.splice(${i},1);drawTags()">✕</span></div>`).join('')+`<input id="tagin" placeholder="Type a skill…" onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();addTag(this.value)}">`;
+  $('#suggest').innerHTML=allSkills().filter(s=>!tmpReq.some(r=>norm(r)===norm(s))).map(s=>`<button onclick="addTag('${esc(s).replace(/'/g,"\\'")}')">+ ${esc(s)}</button>`).join('');
+  const i=$('#tagin');if(i)i.focus();
+}
+function addTag(v){v=v.replace(',','').trim();if(v&&!tmpReq.some(r=>norm(r)===norm(v)))tmpReq.push(v);drawTags()}
+function submitTask(){guard(()=>{
+  const pending=$('#tagin').value.trim();if(pending)addTag(pending);
+  createTask({id:+$('#t_id').value,title:$('#t_title').value,priority:$('#t_pri').value,requiredSkills:[...tmpReq]});
+  closeModal();toast('Task created');render();});}
+
+/* ===================== BOOT ===================== */
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+$('#themeToggle').addEventListener('change',e=>{
+  document.documentElement.dataset.theme=e.target.checked?'light':'dark';
+  try{localStorage.setItem('devpulse.theme',e.target.checked?'light':'dark')}catch(_){}
+});
+try{const th=localStorage.getItem('devpulse.theme');if(th==='light'){document.documentElement.dataset.theme='light';$('#themeToggle').checked=true}}catch(_){}
+load();save();render();
+</script>
+</body>
+</html>
